@@ -64,3 +64,29 @@ Leave a field empty if it does not apply (e.g. `Action` for a fixed issue).
     - **Temporary fallback:** Run `stty ixon ixoff` to re-enable flow control (restores the XOFF freeze).
     - **Permanent rollback:** Remove the `stty -ixon -ixoff` line from `~/.zshrc`.
 
+- [x] ISSUE 4: Remove unnecessary EFI BootNext entries from the GRUB menu.
+  - **Status:** Fixed.
+  - **Action:**
+  - **Original issue:** After an update, GRUB displayed numerous firmware boot options alongside the usual entries.
+  - **Likely diagnosis:** The GRUB package's `/etc/grub.d/31_efi_bootnext` script generated entries for firmware boot targets, including network, removable media, Manjaro, and Windows.
+  - **Changes done:** Backed up `/etc/default/grub` to `/etc/default/grub.bak`, added `GRUB_DISABLE_BOOTNEXT=true`, and regenerated `/boot/grub/grub.cfg` with `sudo grub-mkconfig -o /boot/grub/grub.cfg`. The memtest entries were left enabled.
+  - **Verified:** The regenerated configuration contains no EFI BootNext entries; Manjaro, Advanced options, Windows, UEFI Firmware Settings, and both memtest entries remain. The boot menu itself has not been verified after reboot.
+  - **Rollback:**
+    - **Temporary fallback:** Use the firmware boot menu to select a boot device.
+    - **Permanent rollback:** Remove `GRUB_DISABLE_BOOTNEXT=true` from `/etc/default/grub` and run `sudo grub-mkconfig -o /boot/grub/grub.cfg`.
+
+- [ ] ISSUE 5: Echo Dot Max connects without playing laptop audio.
+  - **Status:** Monitoring.
+  - **Action:** Monitor playback after reconnects and reboots; test Windows separately. Windows playback and switching between operating systems have not been verified since the changes.
+  - **Original issue:** Echo Dot Max-355 connected over Bluetooth but laptop audio played through the built-in speakers on both Manjaro and Windows, after the speaker had been paired with both systems.
+  - **Likely diagnosis:** On Manjaro, the Echo was connected in the reverse audio direction (`audio-gateway` and `bluez_input`), with no Echo output sink available. Later attempts to establish laptop-to-Echo A2DP playback reported `Protocol not available` and `Connection refused`. The underlying cause and the effect of each individual change were not isolated.
+  - **Changes done:**
+    - Forgot the laptop in the Alexa app, removed the Echo from Manjaro Bluetooth devices, and paired it again. The Echo was marked trusted.
+    - Set `bluez5.roles = [ a2dp_source ]` in `~/.config/wireplumber/wireplumber.conf.d/51-a2dp-sender-only.conf` and restarted WirePlumber. This applies to all Bluetooth devices: it disables incoming A2DP audio, Bluetooth headset microphone profiles, and LE Audio roles, not just the Echo's reverse audio.
+    - Removed a stored `off` profile for the Echo from `~/.local/state/wireplumber/default-profile`; that `off` profile had been set during troubleshooting. WirePlumber later stored `a2dp-sink-sbc` for the Echo.
+    - After saying `Alexa, connect Bluetooth`, the Echo appeared as `bluez_output.CC_AF_E3_F3_32_75.1`; selected it with `pactl set-default-sink bluez_output.CC_AF_E3_F3_32_75.1`.
+  - **Verified:** Audio played through the Echo on Manjaro, including after a disconnect and reconnect. Windows has not been retested.
+  - **Rollback:**
+    - **Temporary fallback:** Select the built-in speakers with `pactl set-default-sink alsa_output.pci-0000_00_1f.3.analog-stereo`.
+    - **Permanent rollback:** Remove the `bluez5.roles` setting from `~/.config/wireplumber/wireplumber.conf.d/51-a2dp-sender-only.conf` and run `systemctl --user restart wireplumber` to restore the default Bluetooth roles; this may interrupt audio connections.
+

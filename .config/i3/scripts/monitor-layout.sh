@@ -20,7 +20,7 @@ hdmi_connected() {
 }
 
 dp_connected() {
-    xrandr --query | grep -q "^DP-1-0 connected"
+    xrandr --query | grep -q "^DP-1-0\.3 connected"
 }
 
 # Multi layout is only valid when both external displays are docked
@@ -35,7 +35,7 @@ output_active() {
 }
 
 externals_active() {
-    xrandr --query | grep -cE '^(HDMI-1-0|DP-1-0) connected .*[0-9]+x[0-9]+\+[0-9]+\+[0-9]+'
+    xrandr --query | grep -cE '^(HDMI-1-0|DP-1-0\.3) connected .*[0-9]+x[0-9]+\+[0-9]+\+[0-9]+'
 }
 
 # Docked layout (laptop off, both externals on)
@@ -56,7 +56,7 @@ apply_single() {
     # Only touch outputs that exist, or xrandr fails on the missing one
     local -a cmd=(xrandr --output eDP-1 --mode 1920x1080 --pos 0x0 --rate 144 --scale 1.00)
     hdmi_connected && cmd+=(--output HDMI-1-0 --off)
-    dp_connected && cmd+=(--output DP-1-0 --off)
+    dp_connected && cmd+=(--output DP-1-0.3 --off)
     log "applying single layout"
     "${cmd[@]}"
     log "single xrandr completed with status $?"
@@ -72,7 +72,7 @@ apply_multi() {
     log "applying multi layout"
     xrandr --output eDP-1 --off \
            --output HDMI-1-0 --primary --mode 3440x1440 --pos 0x960 --scale 1.00 \
-           --output DP-1-0 --mode 2560x1440 --pos 3440x0 --scale 1.00 --rotate right
+           --output DP-1-0.3 --mode 2560x1440 --rate 60.00 --pos 3440x0 --scale 1.00 --rotate right
     log "multi xrandr completed with status $?"
     notify "Multi-monitor (HDMI ultrawide + DP portrait)"
 }
@@ -86,7 +86,7 @@ apply_all() {
     log "applying all-screens layout"
     xrandr --output eDP-1 --mode 1920x1080 --pos 0x1320 --rate 144.00 --scale 1.00 \
            --output HDMI-1-0 --primary --mode 3440x1440 --pos 1920x960 --scale 1.00 \
-           --output DP-1-0 --mode 2560x1440 --pos 5360x0 --scale 1.00 --rotate right
+           --output DP-1-0.3 --mode 2560x1440 --rate 60.00 --pos 5360x0 --scale 1.00 --rotate right
     log "all-screens xrandr completed with status $?"
     notify "All monitors (laptop + HDMI ultrawide + DP portrait)"
 }
@@ -170,7 +170,7 @@ wait_for_layout() {
     log "settle expects $expected active output(s)"
     sleep 1.5
     while ((ticks < max)); do
-        want=$(xrandr --query 2>/dev/null | grep -cE '^[a-zA-Z0-9-]+ connected .*[0-9]+x[0-9]+\+[0-9]+\+[0-9]+')
+        want=$(xrandr --query 2>/dev/null | grep -cE '^[a-zA-Z0-9.-]+ connected .*[0-9]+x[0-9]+\+[0-9]+\+[0-9]+')
         if [[ $want =~ ^[0-9]+$ ]] && ((want == expected)); then
             log "settle matched with $want active output(s) after $ticks poll(s)"
             return 0

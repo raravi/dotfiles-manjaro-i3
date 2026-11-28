@@ -27,14 +27,14 @@ wait_for_layout() {
     # both externals docked -> multi (HDMI + DP, eDP off) = 2 outputs,
     # otherwise -> single (eDP only) = 1 output.
     if xrandr --query 2>/dev/null | grep -q "^HDMI-1-0 connected" &&
-       xrandr --query 2>/dev/null | grep -q "^DP-1-0 connected"; then
+       xrandr --query 2>/dev/null | grep -q "^DP-1-0\.3 connected"; then
         expected=2
     else
         expected=1
     fi
     log "waiting for layout to settle (expect $expected active output(s))"
     while ((ticks < TIMEOUT)); do
-        active=$(xrandr --query 2>/dev/null | grep -cE '^[a-zA-Z0-9-]+ connected .*[0-9]+x[0-9]+\+[0-9]+\+[0-9]+')
+        active=$(xrandr --query 2>/dev/null | grep -cE '^[a-zA-Z0-9.-]+ connected .*[0-9]+x[0-9]+\+[0-9]+\+[0-9]+')
         if ((active == expected)); then
             log "layout settled (active=$active)"
             return 0
@@ -48,7 +48,7 @@ wait_for_layout() {
 
 log_display_diagnostics() {
     local active monitors plymouth_state plymouth_result
-    active=$(xrandr --query 2>/dev/null | grep -cE '^[a-zA-Z0-9-]+ connected .*[0-9]+x[0-9]+\+[0-9]+\+[0-9]+')
+    active=$(xrandr --query 2>/dev/null | grep -cE '^[a-zA-Z0-9.-]+ connected .*[0-9]+x[0-9]+\+[0-9]+\+[0-9]+')
     monitors=$(xrandr --listmonitors 2>/dev/null | tr '\n' ' ')
     plymouth_state=$(systemctl show plymouth-quit.service -p ActiveState --value 2>/dev/null || true)
     plymouth_result=$(systemctl show plymouth-quit.service -p Result --value 2>/dev/null || true)
